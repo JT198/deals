@@ -5,8 +5,8 @@ Live site: https://deals.alerolabs.ai · code on .76 at /home/jon/dev/deals · `
 
 ## Needs Jon
 
-- [ ] One-off Telegram reminders on .82: `deals-reminder-1119` (what a bar of 70 sent that week) and
-      `deals-reminder-1126` (scoring check due). Delete each timer, service and /opt/deals/data/reminder_*.py after it fires.
+- [ ] One-off Telegram reminder on .82: `deals-reminder-1119` (what a bar of 70 sent that week). Delete its timer,
+      service and /opt/deals/data/reminder_*.py after it fires. (1126 fired and was deleted 11/26.)
 - [ ] **Buy box**: set a max price for 4-seat UTVs and zero-turns (Setup -> Buy box); pick models once decided.
       Instant alerts are only as good as the box.
 - [ ] **Use the signals**: Star / Fix / Hide on the dashboard, 👍 / 👎 under Telegram alerts. The 10/12 tuning
@@ -46,8 +46,6 @@ Live site: https://deals.alerolabs.ai · code on .76 at /home/jon/dev/deals · `
       (those look 30%+ overpriced); a few typos still slip ("ranger grew"). Re-read the re-priced list ~11/28
       (`reasons LIKE '%priced as the 2-seat model%'`) for real 4-seaters.
 - [ ] RZR Pro S 4 sits in the Turbo R 4 family (4 same-age comps); give it its own family once ~15 are listed.
-- [ ] Newly promoted listings (bigger engines that used to look overpriced) showed no faster selling in the
-      11/11 outcome check (n=28) - re-check with the next scoring review.
 - [ ] Ask the model for the price written in the ad text, to recover "$1" / "$123" placeholder listings.
 - [ ] Dealer websites as a new-price source for trailers (Marketplace only shows dealers who post there).
 - [ ] Cap starred page re-checks (every full scan today) once the shortlist grows.
@@ -63,6 +61,18 @@ Live site: https://deals.alerolabs.ai · code on .76 at /home/jon/dev/deals · `
 
 ## Done
 
+- 11/26 Scoring check (2 weeks after the 11/11 sub-model changes; no code change). Method: two copies of the live
+  DB re-scored with today's code over EVERY status (rescore_all only touches live listings, so sold ones carry
+  older scoring), sub-model matching on vs off (`variant` stubbed to None); cohort = private used listings posted
+  since 11/11 and first seen within a day, outcome = sold/pending within N days of posting.
+  Sub-model matching ranks slightly better: chance a sold listing outscores an unsold one 0.645 vs 0.624 at 3 d
+  (UTV/ATV/jet ski/mower, n=810, 90% range of the gain 0.000 to +0.046), 4-seat UTVs 0.626 vs 0.576 at 7 d (n=51,
+  only 6 sold). Promoted listings (score +5 or more with it, n=194, was 28): inside the band they landed in they
+  sell like everyone else there (60-74: 11% vs 13% at 3 d, 33% vs 25% at 7 d). Promoted AND demoted listings both
+  sell ~2x the unchanged ones - they are the popular families (Sportsman, Ranger, Outlander), not a scoring effect.
+  Going price bands, 3 d sold: 20%+ under 19.5%, 8-20% 18.1%, 0-8% under 14.0%, over 6.5-6.8%, no going price 12.6%.
+  Inside 20%+: 20-35% under sells best (23.9% 3 d, 33% 7 d); 35%+ under sells less (16.7% / 25%) and 62% of it is
+  red-flagged - the "too good" taper past 35% is right. Keep everything as is.
 - 11/21 Review round ("review this site and make it even better"). Measured first, then built:
   **Going price.** "Typical" is the middle of every asking price, and most of those are listings that sit: the ones
   that sold had been asking 6-11% under typical (4-seat UTVs), 19-29% under (ATVs), 26-38% under (trailers); listings

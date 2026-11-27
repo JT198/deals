@@ -226,6 +226,40 @@ td.t { white-space: normal; min-width: 240px; }
 .sec span i { font-style: normal; }
 @media (min-width: 601px) { .filters input[type=number] { width: 92px; } }
 .sec .btn { margin-left: auto; font-size: 13px; padding: 3px 10px; }
+/* what is new first (11/27): new listings and price drops since the last visit, then the ranking; pending at the end */
+.newstrip { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 12px 14px 14px; margin: 14px 0 4px; }
+.newstrip.none { color: var(--text-2); padding: 10px 14px; font-size: 13px; }
+.newstrip .head { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; margin-bottom: 10px; }
+.newstrip .head h2 { margin: 0; font-size: 16px; }
+.newstrip .head span { color: var(--text-2); font-size: 13px; }
+.newstrip .head .btn { font-size: 13px; padding: 3px 10px; }
+.newstrip .head .btn:first-of-type { margin-left: auto; }
+.minis { display: grid; grid-template-columns: repeat(auto-fill, minmax(290px, 1fr)); gap: 10px; }
+.mini { display: flex; border: 1px solid var(--border); border-radius: var(--radius); overflow: hidden; background: var(--surface); }
+.mini.seen { opacity: .62; } .mini.seen:hover { opacity: 1; }
+.mini .mimg { width: 96px; flex: none; background: var(--surface-2) center/cover no-repeat; position: relative; display: block; }
+.mini .mscore { position: absolute; top: 6px; left: 6px; background: var(--surface); border: 1px solid var(--border); border-radius: 7px; padding: 0 6px;
+  font-weight: 700; font-size: 12px; color: var(--text); }
+.mini .mscore.great { background: var(--good-bg); color: var(--good); border-color: transparent; }
+.mini .mscore.good { background: var(--warn-bg); color: var(--warn); border-color: transparent; }
+.mini .mbody { padding: 8px 10px 9px; display: flex; flex-direction: column; gap: 3px; min-width: 0; flex: 1; }
+.mini h3 { margin: 0; font-size: 14px; line-height: 1.3; }
+.mini h3 a { color: inherit; text-decoration: none; } .mini h3 a:hover { text-decoration: underline; }
+.mini .model { color: var(--muted); font-size: 12px; }
+.mini .mwhat { color: var(--text-2); font-size: 12px; }
+.mini .what { background: var(--accent); color: var(--accent-ink); border-radius: 5px; padding: 0 6px; font-size: 11px; font-weight: 700; }
+.mini .what.drop { background: var(--good); }
+.mini .mprice { font-size: 16px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.mini .mprice s { color: var(--muted); font-weight: 400; font-size: 13px; }
+.mini .mdeal { font-size: 13px; }
+.mini .mfacts { color: var(--text-2); font-size: 12px; }
+.mini .mact { display: flex; gap: 6px; margin-top: 3px; align-items: center; }
+.mini .mact .btn { font-size: 12px; padding: 2px 8px; }
+.pendbar { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; background: var(--surface-2); border-radius: var(--radius); padding: 9px 14px;
+  margin-top: 12px; color: var(--text-2); font-size: 13px; }
+.pendbar b { color: var(--text); }
+.pendbar .btn { margin-left: auto; font-size: 13px; padding: 3px 10px; }
+.pendbar + .grid { margin-top: 10px; }
 #filtertoggle { display: none; }
 @media (max-width: 600px) {
   .grid { grid-template-columns: 1fr; gap: 10px; }
@@ -488,6 +522,9 @@ td.t { white-space: normal; min-width: 240px; }
         3 days unseen. Starred listings always stay visible.</li>
       <li><b>🎯 My buy box</b> (first tab, the default): only the categories with instant alerts on, inside their buy-box
         limits - the same rules the alerts use. Everything else is one click away.</li>
+      <li><b>New since you last looked</b> (top of My buy box): listings that entered your box, and ones whose price was
+        cut, since your last visit from this browser - best score first. <b>Mark all as seen</b> clears it. Listings
+        with a sale pending, or whose page would not load, wait in a bar at the end of their section.</li>
       <li><b>Filters</b>: min and max price, min and max year, distance, how recently listed. <b>Hide ones I've opened</b>
         leaves out listings you've clicked through to (they're faded otherwise; remembered in this browser).
         With <b>Starred / shortlist</b> ticked, <b>Compare shortlist</b> puts them side by side.</li>
@@ -1072,15 +1109,17 @@ function renderDeals() {
   if (CAT === "box" && !QUICK && rows.length) {
     // one section per category, best first: a UTV shopper should not have to scroll past trailers to see UTVs
     const secs = CATS.map(c => [c, rows.filter(d => d.category === c.key)]).filter(([, v]) => v.length);
-    const drawn = [];
+    const [strip, drawn] = newStrip(rows);
     const html = secs.map(([c, v]) => {
-      const openAll = BOXOPEN === c.key, list = v.slice(0, openAll ? 120 : SEC_N);
-      drawn.push(...list);
-      return `<h2 class="sec">${c.emoji} ${esc(c.label)} <span>${v.length}<i> in your buy box</i></span>${v.length > SEC_N
-        ? `<button class="btn" data-secall="${c.key}">${openAll ? "Show fewer" : `Show all ${v.length}`}</button>` : ""}</h2>
-        <div class="grid">${list.map(card).join("")}</div>`;
+      // a sale in progress, or a page that would not load, is not a card to act on: a bar at the end of the section
+      const live = v.filter(d => !maybeGone(d)), pend = v.filter(maybeGone), pendOpen = PENDOPEN.has(c.key);
+      const openAll = BOXOPEN === c.key, list = live.slice(0, openAll ? 120 : SEC_N);
+      drawn.push(...list, ...(pendOpen ? pend.slice(0, 40) : []));
+      return `<h2 class="sec">${c.emoji} ${esc(c.label)}: best in your box <span>${v.length}<i> fit your box</i> · ${v.filter(d => d.score >= 60).length} score 60 or better</span>${live.length > SEC_N
+        ? `<button class="btn" data-secall="${c.key}">${openAll ? "Show fewer" : `Show all ${live.length}`}</button>` : ""}</h2>
+        <div class="grid">${list.map(card).join("")}</div>${pendBar(c, pend, pendOpen)}`;
     }).join("");
-    $("#tab-deals").innerHTML = filterBar(rows.length) + html;
+    $("#tab-deals").innerHTML = filterBar(rows.length) + strip + html;
     withDetails(drawn);
     return;
   }
@@ -1092,6 +1131,72 @@ function renderDeals() {
 // ---- "My buy box": the categories with instant alerts on, inside their limits (same rules as alerts) ----
 const SEC_N = 8;            // cards per category section before "Show all"
 let BOXOPEN = null;
+// What is new first (11/27, Jon's pick from two mock-ups): the top cards had been the same four for weeks - listed
+// 23 to 117 days, three already alerted, one pending. New listings and price drops since the last visit lead the
+// page; the ranking follows; pending ones wait in a bar at the end of their section.
+const STRIP_N = 8;          // new / changed listings shown before "Show all"
+let STRIPOPEN = false;
+const PENDOPEN = new Set();
+const changedSince = d => PREV_VISIT > 1 && !isNew(d) && d.cut_at > PREV_VISIT;      // its price was cut since the last visit
+const maybeGone = d => d.status === "pending" || d.detail_misses > 0;
+function sinceLabel() {
+  const t = new Date(PREV_VISIT * 1000), time = t.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
+  const days = (Date.now() - t) / 864e5;
+  return t.toDateString() === new Date().toDateString() ? `today ${time}`
+    : days < 7 ? `${t.toLocaleDateString([], { weekday: "long" })} ${time}` : t.toLocaleDateString([], { month: "short", day: "numeric" });
+}
+function miniCard(d) {
+  const fresh = isNew(d), was = Math.max(d.strike_price || 0, d.first_price || 0), save = savingOf(d), pct = d.deal_pct ?? 0;
+  const deal = !goingOf(d) ? "No going price yet"
+    : `${pct >= 0.03 ? `<b class="under">${money(save)} under</b>` : pct <= -0.03 ? `<b class="over">${money(-save)} over</b>` : "<b>About</b>"} the going price ${money(goingOf(d))}`;
+  const img = d.image && /^(https?:\/\/|\/img\/)[^'"()\s]+$/.test(d.image) ? `background-image:url('${esc(d.image)}')` : "";
+  return `<article class="mini${SEEN.has(d.id) ? " seen" : ""}">
+    <a class="mimg" data-seen="${esc(d.id)}" href="${esc(d.url)}" target="_blank" rel="noopener" style="${img}" aria-label="Open the ad: ${esc(d.title)}"><span class="mscore ${d.score >= 75 ? "great" : d.score >= 60 ? "good" : ""}">${d.score ?? "–"}</span></a>
+    <div class="mbody">
+      <div class="mwhat"><span class="what${fresh ? "" : " drop"}">${fresh ? "NEW" : "PRICE DROP"}</span> ${ago(fresh ? d.first_seen : d.cut_at)}</div>
+      <h3><a data-seen="${esc(d.id)}" href="${esc(d.url)}" target="_blank" rel="noopener">${esc(d.title)}</a></h3>
+      ${modelLine(d)}
+      <div class="mprice">${money(d.price)}${was > d.price ? ` <s>${money(was)}</s>` : ""}</div>
+      <div class="mdeal">${deal}</div>
+      <div class="mfacts">${facts(d)}</div>
+      <div class="mact">${d.starred || d.stage ? '<span class="tag plus">★ Watching</span>'
+        : `<button class="btn" data-act="star" data-id="${esc(d.id)}">☆ Star</button>`}<button class="btn" data-act="hide" data-id="${esc(d.id)}">Hide</button></div>
+    </div></article>`;
+}
+// [html, the listings drawn in it] - they need their details (photo, old price) like any card on screen
+function newStrip(rows) {
+  if (PREV_VISIT <= 1) return ["", []];        // the first visit from this browser: everything would be "new"
+  const list = rows.filter(d => !maybeGone(d) && (isNew(d) || changedSince(d))).sort((a, b) => (b.score ?? -1) - (a.score ?? -1));
+  if (!list.length) return [`<div class="newstrip none">Nothing new in your buy box since you last looked (${sinceLabel()}).</div>`, []];
+  const fresh = list.filter(isNew), drops = list.length - fresh.length, shown = list.slice(0, STRIPOPEN ? 60 : STRIP_N);
+  const byCat = CATS.map(c => [c.label, fresh.filter(d => d.category === c.key).length]).filter(([, n]) => n);
+  const what = [fresh.length ? `${fresh.length} new${byCat.length > 1 ? ` (${byCat.map(([l, n]) => `${n} ${esc(l)}`).join(", ")})` : ""}` : "",
+    drops ? `${drops} price drop${drops === 1 ? "" : "s"}` : ""].filter(Boolean).join(" · ");
+  return [`<section class="newstrip"><div class="head"><h2>New since you last looked</h2><span>${sinceLabel()} · ${what}</span>
+    ${list.length > STRIP_N ? `<button class="btn" data-strip="all">${STRIPOPEN ? "Show fewer" : `Show all ${list.length}`}</button>` : ""}
+    <button class="btn" data-strip="seen" title="Clear this list: start counting what is new from now">Mark all as seen</button></div>
+    <div class="minis">${shown.map(miniCard).join("")}</div></section>`, shown];
+}
+function pendBar(c, pend, open) {
+  if (!pend.length) return "";
+  const d = pend[0], word = d.score >= 75 ? "Great " : d.score >= 60 ? "Good " : "";
+  const one = `${word}${d.score ?? "–"} · ${esc(d.title)} · ${money(d.price)}${d.location ? ` · ${esc(d.location)}${d.distance != null ? ` (${d.distance} mi)` : ""}` : ""} · ${
+    d.status === "pending" ? "sale pending" : "its page would not load - may be sold"}${pend.length > 1 ? ` · and ${pend.length - 1} more` : ""}`;
+  return `<div class="pendbar"><b>Pending or may be sold · ${pend.length}</b>${open ? "" : `<span>${one}</span>`}
+    <button class="btn" data-pend="${c.key}">${open ? "Hide" : "Show"}</button></div>${open ? `<div class="grid">${pend.slice(0, 40).map(card).join("")}</div>` : ""}`;
+}
+document.addEventListener("click", e => {
+  const p = e.target.closest("[data-pend]");
+  if (p) { PENDOPEN.has(p.dataset.pend) ? PENDOPEN.delete(p.dataset.pend) : PENDOPEN.add(p.dataset.pend); render(); return; }
+  const s = e.target.closest("[data-strip]"); if (!s) return;
+  if (s.dataset.strip === "all") STRIPOPEN = !STRIPOPEN;
+  else {      // "Mark all as seen": what is new is counted from now
+    PREV_VISIT = Math.floor(Date.now() / 1000); STRIPOPEN = false;
+    try { sessionStorage.setItem("deals.prevVisit", PREV_VISIT); localStorage.setItem("deals.lastSeen", PREV_VISIT); } catch {}
+    status();
+  }
+  render();
+});
 document.addEventListener("click", e => { const b = e.target.closest("[data-secall]"); if (!b) return;
   BOXOPEN = BOXOPEN === b.dataset.secall ? null : b.dataset.secall; render(); });
 let SETS = null;

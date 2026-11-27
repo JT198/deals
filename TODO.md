@@ -12,17 +12,8 @@ Live site: https://deals.alerolabs.ai · code on .76 at /home/jon/dev/deals · `
 - [ ] Cloudflare Access: deals app Session Duration 24 h -> 1 month (and Global session timeout); optionally add
       Google login so it's one tap instead of an emailed code.
 - [ ] Facebook app: saved-search notifications for the top 2-3 models (instant, free, within Facebook's rules).
-- [ ] **Pick a layout** (asked 11/27): mock-ups at https://claude.ai/artifact/9cJbhPi3q3GLq5Abv8cXeq - Option A keeps the
-      cards and adds a "New since you last looked" strip (new listings + price drops) on top, pending ones in a bar
-      at the bottom of the section; Option B is three lanes of compact rows (new / changed / still the best), about
-      three times as many listings per screen, filters and the six other categories behind buttons. Mix freely.
-- [ ] **Which categories to pause** (Jon is thinking, 11/27): of ~1,540 listing pages read a day, snowmobiles take
-      315, ATVs 164, mowers 37, 3-wheelers 33, jet skis 24 (alerts are off for all of them). Boats later would need
-      that room.
-- [ ] **Alert bar for 4-seat UTVs** (asked 11/27): it is 70 = 16% under the going price, and nothing reached it in
-      the six days to 11/27 (20 new private Polaris / Can-Am 4-seaters in the box; the best two were 11% and 10%
-      under, scores 64 and 62, and the 10%-under Defender MAX was gone within days). Keep 70 (those two still show in
-      the box and the morning digest), or drop to 60 = 8% under (2 alerts in those six days)? Setup -> Buy box.
+- [ ] Which categories to pause: Jon said not yet (11/27). For when it comes up (boats would need the room): of
+      ~1,540 listing pages read a day, snowmobiles take 315, ATVs 164, mowers 37, 3-wheelers 33, jet skis 24.
 
 ## Photo check (tested 11/27: the local model is not good enough)
 
@@ -69,6 +60,17 @@ Live site: https://deals.alerolabs.ai · code on .76 at /home/jon/dev/deals · `
 
 ## Done
 
+- 11/27 **Layout: what is new first** (Jon picked option A of two mock-ups,
+  https://claude.ai/artifact/9cJbhPi3q3GLq5Abv8cXeq). The top of My buy box had been the same four cards for weeks
+  (listed 23-117 days, three already alerted, one pending). Now: a "New since you last looked" strip leads the
+  page - listings that entered the box and ones whose price was cut since the last visit from that browser
+  (`PREV_VISIT`), best score first, 8 before "Show all", compact cards with Star / Hide; "Mark all as seen" clears
+  it; a slim "nothing new" line otherwise. Sections are "<category>: best in your box" with how many score 60 or
+  better. Listings with a sale pending, or whose page would not load, sit in a "Pending or may be sold" bar at the
+  end of their section (Show opens them). Only My buy box changed; category views are as before.
+  Jon's other answers: no categories paused yet; the 4-seat alert bar stays at 70.
+  Checked in a browser on .76 through an ssh tunnel to the private copy on .82 (playwright-core from
+  alerolabs/apps/ag) - no browser on .82.
 - 11/27 Round after "any other recommendations?" (Jon: do them all; he is thinking about which categories to pause).
   **Cards** say what the site takes the machine to be ("Priced as Polaris Ranger Crew 1000" under a title like
   "2022 1000 crew"; "Model not recognised" when there is no family). **Trailer included**: a machine sold with its

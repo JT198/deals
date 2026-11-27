@@ -525,6 +525,12 @@ def test_card_shows_the_model_and_a_trailer_that_comes_with_it():
     page = open(os.path.join(os.path.dirname(web.__file__), "static", "index.html")).read()
     for needle in ("function modelLine", "Priced as ", 'id="f-trailer"', "d.with_trailer", "Trailer included"):
         assert needle in page, needle
+    # 11/27, the layout Jon picked: what is new first, pending ones in a bar at the end of the section
+    for needle in ("function newStrip", "New since you last looked", "function pendBar", "Pending or may be sold", 'data-strip="seen"',
+                   "const changedSince", "strip + html"):
+        assert needle in page, needle
+    # ... and the feed carries what the strip needs before a card's details load
+    assert {"first_seen", "cut_at", "score", "status", "detail_misses", "family", "make"} <= set(web.LIGHT)
 
 
 def test_gone_button():

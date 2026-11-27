@@ -12,6 +12,13 @@ Live site: https://deals.alerolabs.ai · code on .76 at /home/jon/dev/deals · `
 - [ ] Cloudflare Access: deals app Session Duration 24 h -> 1 month (and Global session timeout); optionally add
       Google login so it's one tap instead of an emailed code.
 - [ ] Facebook app: saved-search notifications for the top 2-3 models (instant, free, within Facebook's rules).
+- [ ] **Pick a layout** (asked 11/27): mock-ups at https://claude.ai/artifact/9cJbhPi3q3GLq5Abv8cXeq - Option A keeps the
+      cards and adds a "New since you last looked" strip (new listings + price drops) on top, pending ones in a bar
+      at the bottom of the section; Option B is three lanes of compact rows (new / changed / still the best), about
+      three times as many listings per screen, filters and the six other categories behind buttons. Mix freely.
+- [ ] **Which categories to pause** (Jon is thinking, 11/27): of ~1,540 listing pages read a day, snowmobiles take
+      315, ATVs 164, mowers 37, 3-wheelers 33, jet skis 24 (alerts are off for all of them). Boats later would need
+      that room.
 - [ ] **Alert bar for 4-seat UTVs** (asked 11/27): it is 70 = 16% under the going price, and nothing reached it in
       the six days to 11/27 (20 new private Polaris / Can-Am 4-seaters in the box; the best two were 11% and 10%
       under, scores 64 and 62, and the 10%-under Defender MAX was gone within days). Keep 70 (those two still show in

@@ -12,6 +12,10 @@ Live site: https://deals.alerolabs.ai · code on .76 at /home/jon/dev/deals · `
 - [ ] Cloudflare Access: deals app Session Duration 24 h -> 1 month (and Global session timeout); optionally add
       Google login so it's one tap instead of an emailed code.
 - [ ] Facebook app: saved-search notifications for the top 2-3 models (instant, free, within Facebook's rules).
+- [ ] **Alert bar for 4-seat UTVs** (asked 11/27): it is 70 = 16% under the going price, and nothing reached it in
+      the six days to 11/27 (20 new private Polaris / Can-Am 4-seaters in the box; the best two were 11% and 10%
+      under, scores 64 and 62, and the 10%-under Defender MAX was gone within days). Keep 70 (those two still show in
+      the box and the morning digest), or drop to 60 = 8% under (2 alerts in those six days)? Setup -> Buy box.
 
 ## Photo-check pilot (decision held at the 10/12 check-in)
 
@@ -30,19 +34,15 @@ Live site: https://deals.alerolabs.ai · code on .76 at /home/jon/dev/deals · `
 - [ ] From the 11/14 review, not built: Market tab has no sub-model picker; 1,774 Facebook listings wait for their
       item page while the fast lane re-runs searches every 10 minutes (UTV deals take a median 12.9 days to sell, so
       slowing the fast lane to free page budget is worth a look); 33% of live listings have no saved photo.
-- [ ] Check ~11/28: (1) time from posting to first seen for 4-seat box listings, now that ring cities run (11/16-21:
-      n=13, 46% within 1 h, 90th pct 32 h); (2) `settings.miss_recovered` vs `miss_confirmed` - if more than a few
-      percent recover, go back to 3 misses; (3) page loads per lane (`SELECT lane, COUNT(*) FROM fb_loads`) and whether
-      buy-box cards are confirmed within 6 h in the daytime; (4) going-price ratios moving as more sell;
-      (5) small-issue listings at 75+ still selling like clean ones.
+- [ ] Next check ~12/11: the outcome study again (as on 11/26); find speed at 100-150 mi with more listings (n=6 on
+      11/27); whether any new 4-seat box listing reached the alert bar (none in 11/21-11/27).
 - [ ] Mowers: 54% of ads give no model year, so they are compared across all years (score already damped).
       Series matching (11/11) cut false "Great"s 61 -> 32; a year guess from the model number would be next.
 - [ ] Reposts under a different title (the same trailer as "Trailer" and "2013 Tandem Axle cargo/utility trailer",
       128 and 166 days up) still show as two cards; `score.machine_key` could fold those too.
 - [ ] Seat rule follow-ups (11/21): listings re-priced as the 2-seat model still sit in the 4-seat family for the
       sold ratio and the Market tab; "Mule (2-seat)" is one family for small Mules and the full-size Pro-FX / FXR
-      (those look 30%+ overpriced); a few typos still slip ("ranger grew"). Re-read the re-priced list ~11/28
-      (`reasons LIKE '%priced as the 2-seat model%'`) for real 4-seaters.
+      (those look 30%+ overpriced); a few typos still slip ("ranger grew").
 - [ ] RZR Pro S 4 sits in the Turbo R 4 family (4 same-age comps); give it its own family once ~15 are listed.
 - [ ] Ask the model for the price written in the ad text, to recover "$1" / "$123" placeholder listings.
 - [ ] Dealer websites as a new-price source for trailers (Marketplace only shows dealers who post there).
@@ -59,6 +59,27 @@ Live site: https://deals.alerolabs.ai · code on .76 at /home/jon/dev/deals · `
 
 ## Done
 
+- 11/27 The "check ~11/28" from the 11/21 round, run a day early (no code change; everything kept as is).
+  (1) **Find speed, 4-seat box** (Facebook, private): posted 11/21-11/27 n=20, 85% first seen within 6 h, median
+  0.8 h, 90th pct 16 h (11/16-11/21: n=13, 46%, 6.2 h, 44 h). 100-150 mi out: 5 of 6 within 6 h, median 2.4 h,
+  worst 10 h (before the ring cities: 1 of 7, median 24 h, worst 58 h). Small numbers; same direction everywhere.
+  (2) **Removal after 2 unreadable pages**: 751 confirmed gone, 2 recovered (0.3%); none of 4,283 listings marked
+  gone since 11/21 was seen again by a search. Stays at 2.
+  (3) **Page loads** ~200/h against the 220 cap (full scan 115, fast lane 60, sweep 24; `fb_loads` only keeps the
+  last couple of hours); no Facebook pause or login wall since 11/14, the only run errors are the budget notes.
+  **Freshness** at noon: trailer box 11 cards, all confirmed within 6 h (median 4.4 h); 4-seat box 16 cards, 14
+  within 6 h, worst 6.8 h (11/21: medians 37 h and 10.6 h). 69 shown cards due (was 269).
+  (4) **Going-price ratios** unchanged: utv4 0.91 (n=454), utv2 0.84, atv 0.77, mower 0.74, trailer 0.67, sled
+  0.78, pwc 0.76, trike 0.60.
+  (5) **Small issues at 75+**: sold or pending within 7 days 32% (n=38) vs 25% for clean ones (n=52) - rough (old
+  and new score scale mixed), but no sign they sell worse.
+  (6) **Seat rule**: 130 live listings priced as the 2-seat model, 12 new since 11/21, all 12 read: General XP
+  1000, Wildcat XX, RZR 800, Defender 6x6 / Limited, Ridge, Mule Pro-FX / FXR, 2-seat Xpedition, a non-Crew
+  NorthStar. No real 4-seater among them.
+  **Alerts**: one in six days - a trailer listed since June whose $100 price cut restarted its age clock (60 -> 91).
+  Checked whether that restart is right: after a 3%+ cut, listings 30-90 days old sell 10-12% in the next 14 days
+  (3-4% without a cut), 90+ days old 4-8% (1-2% without) - about what an ordinary week-old listing does (6-7%).
+  The restart stays. No 4-seat alert: see "Needs Jon".
 - 11/26 Scoring check (2 weeks after the 11/11 sub-model changes; no code change). Method: two copies of the live
   DB re-scored with today's code over EVERY status (rescore_all only touches live listings, so sold ones carry
   older scoring), sub-model matching on vs off (`variant` stubbed to None); cohort = private used listings posted

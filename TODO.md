@@ -5,8 +5,6 @@ Live site: https://deals.alerolabs.ai · code on .76 at /home/jon/dev/deals · `
 
 ## Needs Jon
 
-- [ ] One-off Telegram reminder on .82: `deals-reminder-1119` (what a bar of 70 sent that week). Delete its timer,
-      service and /opt/deals/data/reminder_*.py after it fires. (1126 fired and was deleted 11/26.)
 - [ ] **Buy box**: set a max price for 4-seat UTVs and zero-turns (Setup -> Buy box); pick models once decided.
       Instant alerts are only as good as the box.
 - [ ] **Use the signals**: Star / Fix / Hide on the dashboard, 👍 / 👎 under Telegram alerts. The 10/12 tuning

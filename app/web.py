@@ -231,12 +231,12 @@ def listings(request: Request, include_gone: int = 0, include_irrelevant: int = 
 LIGHT = ("id", "source", "category", "family", "model", "year", "price", "score", "comps", "deal_pct", "expected",
          "distance", "lat", "lon", "approx", "location", "title", "url", "dealer", "status", "hidden", "starred",
          "stage", "notes", "feedback", "listed_at", "first_seen", "detail_misses", "is_new", "utv_fit", "miles",
-         "hours", "offer_aim", "alerted_score", "cut_at", "expected_sold", "copies")
+         "hours", "offer_aim", "alerted_score", "cut_at", "expected_sold", "posted", "make", "with_trailer")
 
 
 def one_card_per_machine(cards: list[dict]) -> list[dict]:
     """The same machine posted more than once (both sites, a repost, a dealer's duplicate ads) is one card with
-    "posted N times" - 11/21: one trailer filled two of the 13 cards in the trailer box. Same rule as the alerts
+    "posted N times" (the feed's `posted`; the page adds the copies it merges itself). Same rule as the alerts
     (scan.first_copy): same title + price, and the other site or the same town; plus the same year and length.
     Kept: the one Jon starred, staged or wrote a note on, else the one confirmed most recently. A copy he has
     touched is never dropped."""
@@ -255,7 +255,7 @@ def one_card_per_machine(cards: list[dict]) -> list[dict]:
             same = [k for k in kept if k.get("source") != d.get("source")
                     or (k.get("location") or "").lower() == (d.get("location") or "").lower()]
             if same and not touched(d):
-                same[0]["copies"] = same[0].get("copies", 1) + 1
+                same[0]["posted"] = same[0].get("posted", 1) + 1
             else:
                 kept.append(d)
         out.extend(kept)
@@ -270,6 +270,8 @@ def _card(r, dist) -> dict:
     d["dealer"] = bool(d["is_dealer"] == 1 or d["seller_type"] == "dealer")
     d["image"] = images.public(d)
     d.pop("img_file", None)
+    if d.get("category") != "trailer" and '"trailer"' in (d.get("equipment") or ""):
+        d["with_trailer"] = 1    # a machine sold with its trailer: Jon needs both (11/27)
     if d.get("red_flags"):       # 0 noise / 1 note / 2 problem for each flag, so the card can colour them
         d["flag_levels"] = flaglib.of_row(d)
     # empty fields are most of the bytes; the page treats missing like null / empty

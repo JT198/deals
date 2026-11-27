@@ -167,6 +167,8 @@ textarea.draft { width: 100%; min-height: 220px; background: var(--surface); col
 .ribbon { position: absolute; top: 8px; right: 8px; background: rgba(0,0,0,.65); color: #fff; border-radius: 6px; padding: 2px 7px; font-size: 12px; }
 .card .body { padding: 11px 12px 12px; display: flex; flex-direction: column; gap: 6px; flex: 1; }
 .card h3 { font-size: 15px; margin: 0; line-height: 1.3; }
+.card .model { color: var(--muted); font-size: 12.5px; margin-top: -3px; }
+.card .model.none { color: var(--warn); }
 .price { font-size: 19px; font-weight: 700; font-variant-numeric: tabular-nums; }
 .price s { color: var(--muted); font-weight: 400; font-size: 14px; margin-left: 6px; }
 .typ { color: var(--text-2); font-size: 13px; }
@@ -293,6 +295,7 @@ td.t { white-space: normal; min-width: 240px; }
       <label class="keep">Sort <select id="f-sort"><option value="score">best deal</option><option value="saving">most $ under the going price</option>
         <option value="newest">newest first</option><option value="price">lowest price</option></select></label>
       <label id="f-fit-wrap"><input id="f-fit" type="checkbox"> Fits a 4-seat UTV</label>
+      <label id="f-trailer-wrap" title="Machines sold together with a trailer"><input id="f-trailer" type="checkbox"> Comes with a trailer</label>
       <label><input id="f-private" type="checkbox"> Private only</label>
       <label><input id="f-star" type="checkbox"> Starred / shortlist</label>
       <label><input id="f-hidden" type="checkbox"> Show hidden</label>
@@ -568,7 +571,7 @@ const SEARCH = { q: "", ids: new Set(), t: null };   // description matches come
 let DATA = [], TAB = store.get("tab", "deals"), SORT = store.get("sort", ["score", -1]);
 if (!Array.isArray(SORT) || SORT.length !== 2) SORT = ["score", -1];
 if (!["deals", "all", "market", "setup", "sell"].includes(TAB)) TAB = "deals";
-const F = Object.assign({ fit: true, q: "", min: "", max: "", year: "", ymax: "", unseen: false, dist: "", age: "", cond: "", sort: "score", priv: false, star: false, hidden: false, fams: [] },
+const F = Object.assign({ fit: true, q: "", min: "", max: "", year: "", ymax: "", unseen: false, dist: "", age: "", cond: "", sort: "score", priv: false, star: false, hidden: false, trailer: false, fams: [] },
   store.get("filters", {}) || {});
 if (!Array.isArray(F.fams)) F.fams = [];
 const listedAt = d => d.listed_at || d.first_seen;
@@ -593,7 +596,7 @@ function bindFilters() {
   let typing;
   for (const [id, k] of Object.entries(map)) { $("#" + id).value = F[k]; $("#" + id).oninput = e => { F[k] = e.target.value;
     if (k === "q") { clearTimeout(typing); typing = setTimeout(save, 150); } else save(); }; }
-  const cb = { "f-private": "priv", "f-star": "star", "f-hidden": "hidden", "f-fit": "fit", "f-unseen": "unseen" };
+  const cb = { "f-private": "priv", "f-star": "star", "f-hidden": "hidden", "f-fit": "fit", "f-unseen": "unseen", "f-trailer": "trailer" };
   for (const [id, k] of Object.entries(cb)) { $("#" + id).checked = F[k]; $("#" + id).onchange = e => { F[k] = e.target.checked; save(); }; }
 }
 function save() { store.set("filters", F); render(); }
@@ -637,6 +640,7 @@ function filteredRaw() {
     (F.hidden || !d.hidden) &&
     (!F.star || d.starred || d.stage) &&
     (!F.priv || !d.dealer) &&
+    (!F.trailer || CAT === "trailer" || d.with_trailer) &&
     (!F.max || (d.price && d.price <= +F.max)) &&
     (!F.year || (d.year && d.year >= +F.year)) &&
     (!F.dist || d.distance == null || d.distance <= +F.dist) &&
@@ -838,6 +842,19 @@ function dealLine(d) {
   return `<div class="deal" title="${d.expected_sold ? "Going price = what the comparable ones that sold were asking" : "Too few have sold to know the going price: this is the typical asking price"}">${head} ${what} ${money(goingOf(d))}${
     Math.abs(pct) >= 0.03 ? ` · ${Math.round(Math.abs(pct) * 100)}%` : ""}</div>`;
 }
+// What the site takes the machine to be - the model its price is compared with. Sellers' titles often leave it
+// out ("2022 1000 crew"); seeing it on the card is how a misfiled one gets spotted (11/27).
+function modelLine(d) {
+  if (d.category === "trailer" && !d.family) return "";
+  if (!d.family) return `<div class="model none" title="No model the site tracks was recognised, so there is no going price. Details -> Fix to set it.">Model not recognised</div>`;
+  const brand = d.make && !d.family.toLowerCase().includes(d.make.toLowerCase().split(/[\s-]/)[0]) && d.category !== "trailer" ? d.make + " " : "";
+  return `<div class="model" title="The model this listing is priced as. Wrong? Details -> Fix.">Priced as ${esc(brand + d.family)}</div>`;
+}
+// One card per ad: copies the feed already folded (d.posted) plus the ones merged on this page (d.copies)
+function postedChip(d) {
+  const n = (d.posted || 1) + (Array.isArray(d.copies) ? d.copies.length : 0);
+  return n > 1 ? `<span class="tag" title="The same ad is posted ${n} times (another site, a repost or a duplicate); shown once">Posted ${n}×</span>` : "";
+}
 function facts(d) {      // the short line on the card
   const use = d.usage_doubt ? "miles unclear" : d.miles != null && d.category !== "trailer" ? d.miles.toLocaleString() + " mi"
     : d.hours != null ? d.hours.toLocaleString() + " hrs" : null;
@@ -886,11 +903,12 @@ function cardHtml(d) {
         : listedAt(d) > Date.now() / 1000 - 86400 ? '<span class="ribbon">Just listed</span>' : ""}</a>
     <div class="body">
       <h3>${esc(d.title)}</h3>
+      ${modelLine(d)}
       <div class="price">${money(d.price)}${was > d.price ? `<s>${money(was)}</s>` : ""}</div>
       ${dealLine(d)}
       <div class="facts">${facts(d)}</div>
       <div class="tags">${d.stage ? `<span class="tag plus">${esc(STAGE_LABEL[d.stage] || d.stage)}${d.stage_ts ? " " + ago(d.stage_ts) : ""}</span>` : ""}${
-        ageChip(d)}${confirmChip(d)}${d.copies > 1 ? `<span class="tag" title="The same ad is posted ${d.copies} times (another site, a repost or a duplicate); shown once">Posted ${d.copies}×</span>` : ""}${caution.map(r => `<span class="tag warn">⚠ ${esc(r.replace(/ - compared across the family/, ""))}</span>`).join("")}${
+        ageChip(d)}${confirmChip(d)}${postedChip(d)}${d.with_trailer ? '<span class="tag plus" title="The price includes a trailer; the going price allows for it">🚚 Trailer included</span>' : ""}${caution.map(r => `<span class="tag warn">⚠ ${esc(r.replace(/ - compared across the family/, ""))}</span>`).join("")}${
         flagChips(d)}${fitTag(d)}${d.alerted_score != null ? `<span class="tag" title="Sent to Telegram at score ${d.alerted_score}">🔔 alerted</span>` : ""}${
         d.notes ? `<span class="tag note" title="${esc(d.notes)}">📝 note</span>` : ""}</div>
       <div class="actions">
@@ -1007,6 +1025,7 @@ function activeFilters() {
   if (F.age) a.push(`listed: ${AGE_LABEL[F.age] || F.age}`);
   if (F.cond) a.push(F.cond === "new" ? "new only" : "used only");
   if (F.priv) a.push("private only");
+  if (F.trailer && CAT !== "trailer") a.push("comes with a trailer");
   if (F.star) a.push("starred only");
   if (!F.fit && CAT === "trailer") a.push("every size, not only ones that fit a UTV");
   if (F.fams.length) a.push(F.fams.join(", "));
@@ -1631,6 +1650,7 @@ function render() {
   $("#filtersec").hidden = !(TAB === "deals" || TAB === "all") || !!QUICK;
   $("#cats").hidden = TAB === "setup" || TAB === "sell" || !!QUICK;
   $("#f-fit-wrap").hidden = CAT !== "trailer";
+  $("#f-trailer-wrap").hidden = CAT === "trailer";
   if (TAB === "deals") renderDeals();
   if (TAB === "all") renderAll();
   if (TAB === "market") renderMarket();

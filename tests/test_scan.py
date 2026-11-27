@@ -499,12 +499,32 @@ def test_one_card_for_a_listing_posted_twice():
                  dict(base, id="facebook:g", ext_id="g", len_ft=18)])                               # another size
     got = {d["id"]: d for d in client().get("/api/listings").json()}
     assert set(got) == {"facebook:f", "facebook:d", "facebook:e", "facebook:g"}, sorted(got)
-    assert got["facebook:f"]["copies"] == 4 and "copies" not in got["facebook:d"], got["facebook:f"]
+    assert got["facebook:f"]["posted"] == 4 and "posted" not in got["facebook:d"], got["facebook:f"]
     con.execute("UPDATE listings SET starred = 0 WHERE id = 'facebook:f'")
     con.execute("INSERT OR REPLACE INTO settings(key, value) VALUES ('listings_rev', 'unstarred')")       # the feed is cached per revision
     con.commit()
     got = {d["id"]: d for d in client().get("/api/listings").json()}
-    assert "facebook:b" in got and got["facebook:b"]["copies"] == 4 and "facebook:f" not in got, sorted(got)   # the freshest sighting
+    assert "facebook:b" in got and got["facebook:b"]["posted"] == 4 and "facebook:f" not in got, sorted(got)   # the freshest sighting
+    # 11/27: the page merges copies itself and keeps them in `copies` (a list) - the feed's count must not share that name
+    from app import web
+    page = open(os.path.join(os.path.dirname(web.__file__), "static", "index.html")).read()
+    assert "keep.copies = rest" in page and "function postedChip" in page and "d.posted" in page
+
+
+def test_card_shows_the_model_and_a_trailer_that_comes_with_it():
+    """11/27: the card says what the site takes the machine to be ("Priced as Polaris Ranger Crew 1000" under a title
+    like "2022 1000 crew"), and a machine sold with its trailer is tagged and can be filtered - Jon needs both."""
+    con = reset([dict(title="2022 1000 crew", family="Ranger Crew 1000", make="Polaris", equipment='["cab", "trailer"]'),
+                 dict(id="facebook:1", ext_id="1", title="2021 General", family="General 4", make="Polaris", equipment='["winch"]'),
+                 dict(id="facebook:2", ext_id="2", category="trailer", family="Open utility (rails / mesh sides)", title="16 ft trailer",
+                      equipment='["trailer"]')])
+    got = {d["id"]: d for d in client().get("/api/listings").json()}
+    assert got["facebook:0"]["with_trailer"] == 1 and got["facebook:0"]["make"] == "Polaris" and got["facebook:0"]["family"] == "Ranger Crew 1000"
+    assert "with_trailer" not in got["facebook:1"] and "with_trailer" not in got["facebook:2"]
+    from app import web
+    page = open(os.path.join(os.path.dirname(web.__file__), "static", "index.html")).read()
+    for needle in ("function modelLine", "Priced as ", 'id="f-trailer"', "d.with_trailer", "Trailer included"):
+        assert needle in page, needle
 
 
 def test_gone_button():
@@ -1276,12 +1296,16 @@ def test_trailer_new_price_ceiling_and_weight_class():
 def test_facebook_backoff_ladder():
     con = reset([])
     st = db.settings(con)
+    # 11/27: one empty run is a short look-again (15 min, no Telegram); only a repeat is a pause of hours
     msg = scan.fb_backoff(con, st, walled=True, fb_found=0)
     st = db.settings(con)
-    assert msg.startswith("pausing Facebook via home IP for 2 h") and st["fb_backoff_level:home"] == "1"
+    assert msg.startswith(scan.SHORT_PAUSE) and "15 min" in msg and st["fb_backoff_level:home"] == "1", msg
+    assert 600 < int(st["fb_backoff_until:home"]) - db.now() <= 900
+    msg = scan.fb_backoff(con, st, walled=True, fb_found=0); st = db.settings(con)
+    assert msg.startswith("pausing Facebook via home IP for 2 h") and st["fb_backoff_level:home"] == "2", msg
     assert int(st["fb_backoff_until:home"]) - db.now() > 7000
     scan.fb_backoff(con, st, walled=True, fb_found=0); st = db.settings(con)
-    assert st["fb_backoff_level:home"] == "2" and int(st["fb_backoff_until:home"]) - db.now() > 14000     # 4 h
+    assert st["fb_backoff_level:home"] == "3" and int(st["fb_backoff_until:home"]) - db.now() > 14000     # 4 h
     scan.fb_backoff(con, st, walled=False, fb_found=12); st = db.settings(con)
     assert st["fb_backoff_level:home"] == "0"                                                             # good run resets
     assert scan.fb_backoff(con, st, walled=False, fb_found=0) is None
@@ -1514,7 +1538,17 @@ def test_sweep_finds_old_listings_quietly_and_splits_full_bands():
     FakeFB.wall = True
     asyncio.run(sweep.run())
     assert sweep.status(con)["todo"] == before
-    assert int(db.settings(con)["fb_backoff_until:home"]) > db.now()
+    st = db.settings(con)
+    # 11/27: the first empty run is a 15-minute look-again and no Telegram ...
+    assert 0 < int(st["fb_backoff_until:home"]) - db.now() <= 900 and st["fb_backoff_level:home"] == "1", st
+    assert "last_problem_alert" not in st, st.get("last_problem_alert")
+    # ... the same again once that is over is a block: 2 h, and Jon is told
+    con.execute("UPDATE settings SET value = '0' WHERE key = 'fb_backoff_until:home'"); con.commit()
+    asyncio.run(sweep.run())
+    st = db.settings(con)
+    assert sweep.status(con)["todo"] == before
+    assert int(st["fb_backoff_until:home"]) - db.now() > 7000 and st["fb_backoff_level:home"] == "2", st
+    assert "last_problem_alert" in st
     FakeFB.wall = False
 
     # next round starts from the bands the last one ended with, not the defaults

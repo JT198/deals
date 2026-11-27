@@ -97,6 +97,7 @@ class Facebook:
         self.ctx = None
         self.on_load = on_load      # called once per page load, so the lanes can share an hourly budget
         self.last_miss = None       # what the last unreadable item page looked like (for the wall diagnosis)
+        self.last_search = None     # ... and the last search page
 
     async def _new_context(self):
         return await self.browser.new_context(
@@ -158,6 +159,11 @@ class Facebook:
                 await page.mouse.wheel(0, 5000)
                 await page.wait_for_timeout(2000 + random.randint(0, 1500))
         finally:
+            try:        # what the page looked like, kept for the wall diagnosis (scan._wall_note)
+                self.last_search = {"query": query, "location": location, "url": page.url[:160], "title": (await page.title())[:80],
+                                    "login": "/login" in page.url, "html_len": len(await page.content()), "raw_items": len(found)}
+            except Exception:
+                pass
             await page.close()
         out = {}
         for o in found:

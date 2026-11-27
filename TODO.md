@@ -17,10 +17,13 @@ Live site: https://deals.alerolabs.ai · code on .76 at /home/jon/dev/deals · `
       under, scores 64 and 62, and the 10%-under Defender MAX was gone within days). Keep 70 (those two still show in
       the box and the morning digest), or drop to 60 = 8% under (2 alerts in those six days)? Setup -> Buy box.
 
-## Photo-check pilot (decision held at the 10/12 check-in)
+## Photo check (tested 11/27: the local model is not good enough)
 
-- [ ] Decide: full-size photos at fetch time, yes/no questions (dealer/promo graphic, cab/doors, plow, trailer,
-      odometer/hour-meter reading), tags only, never score damage (the model hallucinated "collision damage" twice).
+- [ ] Jon's call: a stronger (paid) vision model for one question - "is there a back row of seats?" - on the
+      ~130 listings whose ad doesn't say, a few new ones a day. The local model (qwen3.8 27b, already loaded on
+      .76) failed the test on 320 photos of machines whose ads do say: it called 36% of the 2-seaters 4-seaters,
+      "confident" (confident "two rows" right 70% of the time, "one row" 81%; full-size photos no better than
+      thumbnails). Until then the card flags these and Jon looks at the photo. Never score damage from photos.
 
 ## Next scoring check (~10/26)
 
@@ -59,6 +62,20 @@ Live site: https://deals.alerolabs.ai · code on .76 at /home/jon/dev/deals · `
 
 ## Done
 
+- 11/27 Round after "any other recommendations?" (Jon: do them all; he is thinking about which categories to pause).
+  **Cards** say what the site takes the machine to be ("Priced as Polaris Ranger Crew 1000" under a title like
+  "2022 1000 crew"; "Model not recognised" when there is no family). **Trailer included**: a machine sold with its
+  trailer gets a tag and a "Comes with a trailer" filter (feed field `with_trailer`; 5 in the 4-seat box today).
+  **"Posted N×" never showed** since 11/21: the page already merges copies itself into `d.copies` (a list) and
+  that overwrote the feed's count of the same name - the feed field is now `posted` and the chip adds both.
+  **Facebook pause.** 12:14 a fast-lane run got nothing from every search -> 2 h pause + Telegram; at 12:22 the
+  Setup test read Facebook normally (24 results) and lifted it. It fired in the minute I ran a screenshot browser
+  on .82 (2 cores, 3 GB) - likely my doing, not proven; nothing recorded what the search pages looked like. Now:
+  the first empty run is a 15-minute look-again with no Telegram, a repeat is 2 h / 4 h / 8 h with one
+  (`FB_BACKOFF_HOURS`, `SHORT_PAUSE`); walls.jsonl records the last search page (url, title, login redirect, size)
+  and the machine's free memory and load. Rule for me: no browser on .82 while a scan lane is running.
+  **Photo seat check: tested, not built** (see "Photo check" above). **Trailer box** distance 150 -> 75 mi.
+  Layout mock-ups (what is new first, pending lower) published for Jon to pick from. Tests 91.
 - 11/27 The "check ~11/28" from the 11/21 round, run a day early (no code change; everything kept as is).
   (1) **Find speed, 4-seat box** (Facebook, private): posted 11/21-11/27 n=20, 85% first seen within 6 h, median
   0.8 h, 90th pct 16 h (11/16-11/21: n=13, 46%, 6.2 h, 44 h). 100-150 mi out: 5 of 6 within 6 h, median 2.4 h,

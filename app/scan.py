@@ -35,7 +35,11 @@ LOCK_DIR = os.path.join(os.path.dirname(db.DB_PATH), "locks")
 ALERT_LOCK = os.path.join(LOCK_DIR, "alert.lock")
 PROBLEM_ALERT_EVERY = 6 * 3600   # Telegram "scanner has a problem" at most this often
 FB_SEARCHES_PER_RUN = 20      # ~5 min of searching; keep Facebook traffic modest (it blocks heavy IPs)
-FB_BACKOFF_HOURS = (2, 4, 8)  # pause all Facebook traffic this long after it returns nothing; escalates on repeats
+# Pause all Facebook traffic this long after it returns nothing; escalates on repeats, a good run resets it.
+# The first step is a quarter of an hour and sends no Telegram: on 11/27 one fast-lane run came back empty, the
+# pause was 2 h, and Facebook was answering normally 11 minutes later (the Setup test: 24 results, page readable).
+FB_BACKOFF_HOURS = (0.25, 2, 4, 8)
+SHORT_PAUSE = "Facebook gave nothing this run"      # how the first step's message starts (not a "problem" yet)
 FB_DETAILS_PER_RUN = 40
 SOLD_DETAILS_PER_RUN = 120    # item pages for newly seen sold listings (the first pull has a backlog)
 SOLD_MAX_SECS = 3 * 3600      # the sold pull (~190 loads) waits out the hourly budget instead of quitting, up to this long
@@ -408,13 +412,16 @@ def fb_backoff(con, st, walled: bool, fb_found: int, route: str = "home") -> str
     if walled:
         level = min(level + 1, len(FB_BACKOFF_HOURS))
         hours = FB_BACKOFF_HOURS[level - 1]
-        until = db.now() + hours * 3600
+        until = db.now() + int(hours * 3600)
         con.executemany("INSERT OR REPLACE INTO settings(key, value) VALUES (?, ?)",
                         [(f"fb_backoff_until:{route}", str(until)), (f"fb_backoff_level:{route}", str(level))])
         con.commit()
         others = [r for r in fb_routes(st) if r != route and int(st.get(f"fb_backoff_until:{r}") or 0) <= db.now()]
         nxt = f"; switching to the {ROUTE_LABEL[others[0]]}" if others else "; Craigslist continues"
-        return (f"pausing Facebook via {ROUTE_LABEL[route]} for {hours} h "
+        if hours < 1:      # one empty run: look again shortly before calling it a block
+            return (f"{SHORT_PAUSE} - another look via {ROUTE_LABEL[route]} in {int(hours * 60)} min "
+                    f"(at {time.strftime('%H:%M', time.localtime(until))}){nxt}")
+        return (f"pausing Facebook via {ROUTE_LABEL[route]} for {hours:g} h "
                 f"(until {time.strftime('%H:%M', time.localtime(until))}){nxt}")
     if fb_found > 0 and level:
         con.execute("INSERT OR REPLACE INTO settings(key, value) VALUES (?, '0')", (f"fb_backoff_level:{route}",))
@@ -467,9 +474,24 @@ def _wall_note(fb, what: str, tried: list) -> None:
         os.makedirs(path, exist_ok=True)
         with open(os.path.join(path, "walls.jsonl"), "a") as f:
             f.write(json.dumps({"ts": time.strftime("%Y-%m-%d %H:%M:%S"), "what": what, "controls": tried,
-                                "last_miss": getattr(fb, "last_miss", None)}) + "\n")
+                                "last_miss": getattr(fb, "last_miss", None),
+                                # what the last search page looked like, and whether the box was short of memory or
+                                # busy (11/27: an "every search empty" pause with nothing recorded to explain it)
+                                "last_search": getattr(fb, "last_search", None), "machine": _machine_state()}) + "\n")
     except OSError:
         pass
+
+
+def _machine_state() -> dict:
+    out = {}
+    try:
+        out["load1"] = round(os.getloadavg()[0], 2)
+        for line in open("/proc/meminfo"):
+            if line.startswith("MemAvailable:"):
+                out["mem_available_mb"] = int(line.split()[1]) // 1024
+    except (OSError, ValueError, IndexError):
+        pass
+    return out
 
 
 async def control_readable(con, fb, skip: set, tried_out: list | None = None) -> bool | None:
@@ -763,6 +785,7 @@ async def run(force=False, backfill=False, search=True, quick=False, quiet=False
                     # a short list of thin searches can all be empty honestly: ask one that never is
                     if len(due) >= 3 or not await fb.search(CANARY, st.get("fb_location", "plymouth-mn"), radius, scrolls=0):
                         errors.append("facebook returned nothing for every search (login wall?)")
+                        _wall_note(fb, f"every search came back empty ({mode} lane, {len(due)} searches)", [])
 
                 if search and not (quick or sold or backfill):
                     # the 100-150 mile ring: the buy-box categories' broad searches, run from the cities around us
@@ -875,7 +898,8 @@ async def run(force=False, backfill=False, search=True, quick=False, quiet=False
     print(f"found={found} new={new} alerts={alerts} errors={len(errors)}")
     for e in errors[:10]:
         print("  !", e)
-    serious = [e for e in errors if "login wall" in e or "Ollama down" in e or e.startswith("pausing Facebook")
+    first_look = any(e.startswith(SHORT_PAUSE) for e in errors)      # one empty run: no Telegram until it repeats
+    serious = [e for e in errors if ("login wall" in e and not first_look) or "Ollama down" in e or e.startswith("pausing Facebook")
                or e.startswith("facebook: ") or e.startswith("craigslist failed")]
     if serious and not quiet:
         async with httpx.AsyncClient(timeout=30) as http:

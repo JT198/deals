@@ -211,6 +211,7 @@ async def run() -> None:
                                         [(i,) for i in came_back_empty])
                         con.commit()
                         errors.append("facebook returned nothing for every search (login wall?)")
+                        scan._wall_note(fb, f"every search came back empty (sweep, {len(jobs)} searches)", [])
                 if night and not walled:
                     # the idle window: pages for new finds first, then listings nobody has seen in a while,
                     # then ads dismissed from their title alone
@@ -238,7 +239,7 @@ async def run() -> None:
         print(f"sweep r{rnd}: searches={len(jobs)} found={found} new={new} splits={splits} left={left} errors={len(errors)}")
         for e in errors[:10]:
             print("  !", e)
-        if walled:
+        if walled and not any(e.startswith(scan.SHORT_PAUSE) for e in errors):     # the first, short pause is not news
             await scan.problem_alert(con, http, "sweep", "; ".join(
                 e for e in errors if "login wall" in e or e.startswith("pausing Facebook")))
 

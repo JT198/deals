@@ -2617,6 +2617,24 @@ def test_controls_come_from_outside_the_batch():
     assert not errors, errors
 
 
+def test_car_titles_skip_the_page_read():
+    con = reset([])
+    item = lambda i, title: {"ext_id": str(i), "url": "u", "title": title, "price": 9000, "location": "Anoka, MN"}
+    titles = ["2024 Ram 1500 Classic Crew Cab · Laramie", "2013 Ford F-150", "2014 Honda Accord · LX Sedan 4D",   # cars
+              "2021 Polaris Ranger Crew XP 1000", "2022 Honda Pioneer 1000-5", "2013 Ford F-150 with 16ft trailer",
+              "1500 Sportsman"]                                                                                   # keep
+    for i, t in enumerate(titles):
+        scan.upsert(con, "facebook", item(i, t))
+    con.commit()
+    waiting = {r["id"] for r in scan.pending_details(con, 50)}
+    assert waiting == {f"facebook:{i}" for i in range(3, 7)}, waiting
+    r = con.execute("SELECT parsed, relevant, summary FROM listings WHERE id = 'facebook:0'").fetchone()
+    assert (r["parsed"], r["relevant"]) == (1, 0) and "Car or truck" in r["summary"], tuple(r)
+    assert not scan.title_only_candidates(con, 50)       # never queued for a second look either
+    scan.upsert(con, "craigslist", item(9, "2013 Ford F-150"))   # Craigslist pages cost no Facebook budget
+    assert con.execute("SELECT parsed FROM listings WHERE id = 'craigslist:9'").fetchone()[0] == 0
+
+
 if __name__ == "__main__":
     for name, fn in list(globals().items()):
         if name.startswith("test_"):

@@ -75,6 +75,34 @@ def stale_after(st) -> int:
     return min(MAX_STALE, max(STALE_AFTER, int(1.5 * longest)))
 
 
+# Cars and pickups Facebook mixes into the searches ("2024 Ram 1500 Classic Crew Cab · Laramie"). Their page was read
+# and the AI rejected them anyway: ~23% of all rejected page reads (11/27, 30 days: 3,067 of 13,264), while the hourly
+# Facebook budget is what keeps getting the scanner walled. A title that names a car body style, or a car make AND a
+# car model, and no powersports word at all, is recorded as not relevant without reading its page or asking the AI.
+# Checked against the 21,602 relevant listings of the same 30 days: none would have been skipped.
+_CAR_BODY = re.compile(r"\b(crew cab|quad cab|regular cab|double cab|extended cab|club cab|sedan|coupe|hatchback|minivan|suv"
+                       r"|pickup|long bed|short bed)\b")
+_CAR_MAKE = re.compile(r"\b(ford|chevrolet|chevy|gmc|ram|dodge|toyota|jeep|nissan|hyundai|kia|subaru|tesla|bmw|audi|mercedes"
+                       r"|lexus|buick|cadillac|chrysler|lincoln|mazda|volkswagen|vw|acura|infiniti|mitsubishi|volvo|pontiac"
+                       r"|saturn|mini cooper|porsche)\b")
+_CAR_MODEL = re.compile(r"\b(f-?150|f-?250|f-?350|silverado|sierra|tundra|tacoma|tahoe|suburban|wrangler|grand cherokee|cherokee"
+                        r"|wagoneer|explorer|expedition|escape|equinox|camry|corolla|civic|accord|altima|rogue|outback|forester"
+                        r"|malibu|impala|mustang|charger|challenger|durango|avalon|highlander|rav4|crv|cr-v|pilot|odyssey"
+                        r"|caravan|1500|2500|3500)\b")
+_POWERSPORTS = re.compile(r"\b(utv|atv|side ?by ?side|sxs|rzr|ranger|general|polaris|can-?am|maverick|defender|commander|outlander"
+                          r"|sportsman|mule|teryx|pioneer|foreman|rubicon|rancher|grizzly|kodiak|wolverine|rhino|viking|brute"
+                          r"|gator|xuv|cfmoto|cf moto|segway|hisun|arctic ?cat|prowler|wildcat|zforce|uforce|trailer|mower"
+                          r"|zero ?turn|snowmobile|sled|ski-?doo|sea-?doo|jet ?ski|waverunner|trike|atc|3 ?wheeler|three ?wheeler"
+                          r"|4 ?wheeler|four ?wheeler)\b")
+
+
+def car_title(title: str) -> bool:
+    t = (title or "").lower()
+    if _POWERSPORTS.search(t):
+        return False
+    return bool(_CAR_BODY.search(t) or (_CAR_MAKE.search(t) and _CAR_MODEL.search(t)))
+
+
 def upsert(con, source: str, item: dict, backlog: bool = False) -> bool:
     """backlog=True (the first deep sweep): a listing already more than a day old when we first see it
     is old news - it is stored and scored like any other, but its first deal alert is recorded, not sent."""
@@ -94,6 +122,10 @@ def upsert(con, source: str, item: dict, backlog: bool = False) -> bool:
              item.get("listed_at"), t, t, status, int(status == "active"), old_news))
         if cur.rowcount and item["price"]:
             con.execute("INSERT INTO price_history VALUES (?,?,?)", (lid, t, item["price"]))
+        if cur.rowcount and source == "facebook" and car_title(item["title"]):
+            # parsed + not relevant: no page read (pending_details), no AI call, not a title-only re-read either
+            con.execute("UPDATE listings SET parsed = 1, relevant = 0, summary = 'Car or truck - skipped from the title' "
+                        "WHERE id = ?", (lid,))
         return bool(cur.rowcount)
     if row["user_gone"] and status != "sold":
         status = "gone"          # Jon said it's gone; a cached search result doesn't overrule him

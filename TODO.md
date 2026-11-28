@@ -62,7 +62,11 @@ Live site: https://deals.alerolabs.ai · code on .76 at /home/jon/dev/deals · `
 
 ## Done
 
-- 11/27 Facebook blocked 3x (12:11, 13:11, 18:30) -> hourly budget 220 -> 170.
+- 11/27 Facebook blocked 3x (12:11, 13:11, 18:30) -> hourly budget 220 -> 170. Jet skis / 3-wheelers were NOT the load
+  (16 / 10 of ~5,400 daytime page reads in a week, both on daily scans); cars and pickups were: Facebook mixes them into
+  the searches and ~23% of rejected page reads went to them. `scan.car_title` now records a clear car / truck title
+  (body style, or make + model, and no powersports word) as not relevant at insert: no page read, no AI call.
+  0 false skips over 21,602 relevant listings (30 days). Trailers are the other big daytime user (~30%).
 - 11/27 **Layout: what is new first** (Jon picked option A of two mock-ups,
   https://claude.ai/artifact/9cJbhPi3q3GLq5Abv8cXeq). The top of My buy box had been the same four cards for weeks
   (listed 23-117 days, three already alerted, one pending). Now: a "New since you last looked" strip leads the

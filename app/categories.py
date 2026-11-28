@@ -129,9 +129,10 @@ CATEGORIES = {
         "dep": 0.04, "window": 2, "fit": True, "low_hpy": 0, "high_hpy": 10**9,
         "usage": {},
         "cl_cat": "tra", "every_min": 60,
-        # the fast lane: trailers big enough for a 4-seat UTV
-        "quick": ["utility trailer", "enclosed trailer", "utv trailer", "tandem axle trailer", "car hauler trailer",
-                  "7x16 trailer", "flatbed trailer", "tilt trailer", "landscape trailer", "16 ft trailer", "18 ft trailer"],
+        # the fast lane: trailers big enough for a 4-seat UTV. Trimmed 11 -> 4 on 11/27 (Facebook budget): the terms
+        # whose matches most often fit a 4-seat UTV (30 days: tandem 9%, flatbed 7%, 18 ft 14%; utility has the most
+        # fits); enclosed (2% of 2,048), car hauler, tilt, 7x16, 16 ft, landscape and "utv trailer" run hourly instead.
+        "quick": ["tandem axle trailer", "utility trailer", "flatbed trailer", "18 ft trailer"],
         "bands": [500, 1500, 2500, 3500, 4500, 6000, 8000, 11000, 16000, 40000],
         "families": [
             "Enclosed cargo", "Enclosed car hauler (8.5 wide)", "Open utility (rails / mesh sides)",
@@ -139,7 +140,7 @@ CATEGORIES = {
             "Dump trailer", "Snowmobile / ATV drive-on (sled deck)", "Other trailer",
         ],
         "searches": [
-            "tandem axle trailer", "car hauler trailer", "7x16 trailer", "7x14 trailer",
+            "tandem axle trailer", "car hauler trailer", "7x16 trailer", "7x14 trailer", "enclosed trailer", "utv trailer",
             "flatbed trailer", "tilt trailer", "sled trailer", "landscape trailer", "16 ft trailer", "18 ft trailer",
         ],
     },

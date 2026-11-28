@@ -1061,7 +1061,8 @@ def test_fast_lane_covers_the_buy_box_and_searches_reach_it():
     con = reset([])
     quick = {r["query"] for r in con.execute("SELECT query FROM searches WHERE quick = 1")}
     assert quick == set(CATEGORIES["utv4"]["quick"]) | set(CATEGORIES["trailer"]["quick"]) | set(CATEGORIES["mower"].get("quick", [])), quick
-    assert {"ranger northstar", "can am defender max", "car hauler trailer"} <= quick and "kawasaki teryx4" not in quick
+    assert {"ranger northstar", "can am defender max", "tandem axle trailer"} <= quick and "kawasaki teryx4" not in quick
+    assert "car hauler trailer" not in quick                 # 11/27: trailer fast lane trimmed to 4 (still runs hourly)
     assert scan.QUICK_SEARCHES_PER_RUN < len(quick)          # a slice per run, longest-waiting first
 
 
@@ -2632,7 +2633,20 @@ def test_car_titles_skip_the_page_read():
     assert (r["parsed"], r["relevant"]) == (1, 0) and "Car or truck" in r["summary"], tuple(r)
     assert not scan.title_only_candidates(con, 50)       # never queued for a second look either
     scan.upsert(con, "craigslist", item(9, "2013 Ford F-150"))   # Craigslist pages cost no Facebook budget
+    con.commit()
     assert con.execute("SELECT parsed FROM listings WHERE id = 'craigslist:9'").fetchone()[0] == 0
+
+
+def test_trailer_fast_lane_trim_migrates_existing_searches():
+    con = reset([])
+    con.execute("UPDATE searches SET quick = 1 WHERE category = 'trailer'")          # how .82 looked before 11/27
+    con.execute("UPDATE searches SET quick = 1 WHERE query = 'kawasaki teryx4'")     # a UTV search Jon switched on
+    con.execute("UPDATE settings SET value = '8' WHERE key = 'seed_version'"); con.commit()
+    db.init()
+    q = {r[0] for r in con.execute("SELECT query FROM searches WHERE category = 'trailer' AND quick = 1")}
+    assert q == {"tandem axle trailer", "utility trailer", "flatbed trailer", "18 ft trailer"}, q
+    assert con.execute("SELECT enabled FROM searches WHERE query = 'enclosed trailer'").fetchone()[0] == 1   # still runs hourly
+    assert con.execute("SELECT quick FROM searches WHERE query = 'kawasaki teryx4'").fetchone()[0] == 1      # other categories untouched
 
 
 if __name__ == "__main__":

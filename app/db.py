@@ -145,7 +145,7 @@ DEFAULT_SETTINGS = {
     "seed_version": "1",
 }
 
-SEED_VERSION = 8   # bump when categories.py gains default searches
+SEED_VERSION = 9   # bump when categories.py gains default searches
 
 def connect(shared: bool = False) -> sqlite3.Connection:
     """shared=True: the connection may be closed from another thread (the dashboard cleans up after each request)."""
@@ -231,6 +231,9 @@ def init() -> None:
                 con.execute("INSERT OR IGNORE INTO searches(query, category) VALUES (?, ?)", (q, cat))
             if seeded < 7:      # 11/16: the fast lane is exactly the categories' quick lists (the buy box)
                 con.execute("UPDATE searches SET quick = 0 WHERE category = ?", (cat,))
+            if seeded < 9 and cat == "trailer":   # 11/27: trailer fast lane trimmed to its quick list (11 -> 4)
+                con.execute(f"UPDATE searches SET quick = 0 WHERE category = 'trailer' AND query NOT IN "
+                            f"({','.join('?' * len(c['quick']))})", c["quick"])
             for q in c.get("quick", []):
                 con.execute("UPDATE searches SET quick = 1 WHERE query = ?", (q,))
         con.execute("UPDATE settings SET value = ? WHERE key = 'seed_version'", (str(SEED_VERSION),))

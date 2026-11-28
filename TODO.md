@@ -67,6 +67,9 @@ Live site: https://deals.alerolabs.ai · code on .76 at /home/jon/dev/deals · `
   the searches and ~23% of rejected page reads went to them. `scan.car_title` now records a clear car / truck title
   (body style, or make + model, and no powersports word) as not relevant at insert: no page read, no AI call.
   0 false skips over 21,602 relevant listings (30 days). Trailers are the other big daytime user (~30%).
+- 11/27 Trailer fast lane 11 -> 4 searches (tandem axle, utility, flatbed, 18 ft: the terms whose matches most often
+  fit a 4-seat UTV; 30 days: 249 of ~7,200 trailers were private + UTV-fit). The other 7 run hourly with the full scan.
+  Fast lane slice 10 -> 8 searches per run: 18 box searches, each every ~22 min (UTV searches were every ~25).
 - 11/27 **Layout: what is new first** (Jon picked option A of two mock-ups,
   https://claude.ai/artifact/9cJbhPi3q3GLq5Abv8cXeq). The top of My buy box had been the same four cards for weeks
   (listed 23-117 days, three already alerted, one pending). Now: a "New since you last looked" strip leads the

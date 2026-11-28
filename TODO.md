@@ -54,12 +54,15 @@ Live site: https://deals.alerolabs.ai · code on .76 at /home/jon/dev/deals · `
 - [ ] `usage_adjusted` is inferred from the note text (minor double count on tiny adjustments).
 - [ ] `rescore_all` runs one long write transaction (~5 s on 16k listings); fine today, watch it.
 - [ ] Craigslist `detail` never returns None, so `record_miss` for Craigslist is dead code.
-- [ ] Facebook budget (220/h since 10/11, long lanes stop at 175) cuts the full scan's item pages; the leftovers
-      wait for the night window. Blocked twice: 10/01 at ~410 loads/h, 10/11 14:23 right at the 300/h cap (rolling hour; 2 h back-off, Craigslist
-      kept going). If it blocks again at 220: drop to ~170, or enter the TorGuard proxy in Setup -> Facebook route.
+- [ ] Facebook budget 170/h since 11/27 (fast lane 60, full scan 85, sweep 25). History: blocked 10/01 at ~410/h,
+      10/11 at the 300 cap, then none for 12 days at 220 until 11/27 (3 blocks after every hour had hit the cap since
+      ~11/16 - ring-city searches + buy-box re-checks). Note: Setup's "Test home" lifts a pause when one search loads,
+      which on 11/27 put the scanner straight back at full speed and into another block within the hour.
+      If it blocks again at 170: slow the fast lane (UTV deals take ~13 days to sell) or enter the TorGuard proxy.
 
 ## Done
 
+- 11/27 Facebook blocked 3x (12:11, 13:11, 18:30) -> hourly budget 220 -> 170.
 - 11/27 **Layout: what is new first** (Jon picked option A of two mock-ups,
   https://claude.ai/artifact/9cJbhPi3q3GLq5Abv8cXeq). The top of My buy box had been the same four cards for weeks
   (listed 23-117 days, three already alerted, one pending). Now: a "New since you last looked" strip leads the

@@ -47,10 +47,11 @@ FB_RECHECKS_PER_RUN = 3
 PHOTO_RECHECKS_PER_RUN = 4    # best-scoring listings whose photo link expired before we saved a copy
 FADING_RECHECKS_PER_RUN = 14  # still on the dashboard but unseen for 2+ days: catch deletions before Jon does
 STALE_RECHECKS_PER_RUN = 2    # long unseen (already hidden from the dashboard): only the records care
-FB_HOURLY_BUDGET = 220        # Facebook page loads per hour across every lane (blocked at ~410 on 10/01, at the 300 cap on 10/11)
+FB_HOURLY_BUDGET = 170        # Facebook page loads per hour across every lane (blocked at ~410 on 10/01, at the 300 cap on 10/11,
+                              # 3x on 11/27 after 12 days of every hour at the 220 cap)
 # ...split into a share per lane. Until 11/21 the long lanes shared "whatever the fast lane left": once the fast
 # lane grew (11/16) the full scan was left ~10 loads an hour for re-checks, and cards were confirmed mostly at night.
-LANE_ALLOWANCE = {"quick": 70, "all": 115, "sweep": 30, "sold": 200}
+LANE_ALLOWANCE = {"quick": 60, "all": 85, "sweep": 25, "sold": 200}   # daytime shares sum to the 170 cap
 SWEEP_NIGHT_ALLOWANCE = 200   # outside scan hours the sweep has Facebook to itself
 RING_EVERY_MIN = 180          # how often each ring-city search runs (categories "ring" x settings.fb_ring)
 RING_SEARCHES_PER_RUN = 6

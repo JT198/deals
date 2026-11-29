@@ -2649,6 +2649,19 @@ def test_trailer_fast_lane_trim_migrates_existing_searches():
     assert con.execute("SELECT quick FROM searches WHERE query = 'kawasaki teryx4'").fetchone()[0] == 1      # other categories untouched
 
 
+def test_facebook_budget_halves_after_a_pause():
+    con = reset([])
+    full = scan.FBBudget(con, lane="quick").left()
+    assert full == scan.LANE_ALLOWANCE["quick"], full
+    con.execute("INSERT OR REPLACE INTO settings(key, value) VALUES ('fb_backoff_until:home', ?)", (str(db.now() - 3600),))
+    con.commit()                                             # a pause that ended an hour ago: half speed
+    assert scan.FBBudget(con, lane="quick").left() == int(scan.LANE_ALLOWANCE["quick"] * scan.RECOVERY_SHARE)
+    assert scan.FBBudget(con).left() == int(scan.FB_HOURLY_BUDGET * scan.RECOVERY_SHARE)
+    con.execute("UPDATE settings SET value = ? WHERE key = 'fb_backoff_until:home'", (str(db.now() - scan.RECOVERY_SECS - 60),))
+    con.commit()                                             # ...and full speed again 6 h later
+    assert scan.FBBudget(con, lane="quick").left() == full
+
+
 if __name__ == "__main__":
     for name, fn in list(globals().items()):
         if name.startswith("test_"):

@@ -52,6 +52,11 @@ FB_HOURLY_BUDGET = 170        # Facebook page loads per hour across every lane (
 # ...split into a share per lane. Until 11/21 the long lanes shared "whatever the fast lane left": once the fast
 # lane grew (11/16) the full scan was left ~10 loads an hour for re-checks, and cards were confirmed mostly at night.
 LANE_ALLOWANCE = {"quick": 60, "all": 85, "sweep": 25, "sold": 200}   # daytime shares sum to the 170 cap
+# After any Facebook pause ends, every lane runs at this share of its budget for RECOVERY_SECS. Going straight back
+# to full speed got the scanner re-walled within minutes (11/27 13:11 and 22:33 -> an 8 h pause that cost the next
+# morning's sold pull), while 170/h held for 11 h once things were calm.
+RECOVERY_SHARE = 0.5
+RECOVERY_SECS = 6 * 3600
 SWEEP_NIGHT_ALLOWANCE = 200   # outside scan hours the sweep has Facebook to itself
 RING_EVERY_MIN = 180          # how often each ring-city search runs (categories "ring" x settings.fb_ring)
 RING_SEARCHES_PER_RUN = 6
@@ -325,9 +330,16 @@ class FBBudget:
     def lane_used(self) -> int:
         return self.con.execute("SELECT COUNT(*) FROM fb_loads WHERE ts >= ? AND lane = ?", (db.now() - 3600, self.lane)).fetchone()[0]
 
+    def share(self) -> float:
+        """RECOVERY_SHARE while any route's last pause ended under RECOVERY_SECS ago, else 1."""
+        now = db.now()
+        ends = [int(r[0] or 0) for r in self.con.execute("SELECT value FROM settings WHERE key LIKE 'fb_backoff_until:%'")]
+        return RECOVERY_SHARE if any(e and e > now - RECOVERY_SECS for e in ends) else 1.0
+
     def left(self) -> int:
-        total = FB_HOURLY_BUDGET - self.reserve - self.used()
-        return total if self.allowance is None else min(total, self.allowance - self.lane_used())
+        k = self.share()
+        total = int(FB_HOURLY_BUDGET * k) - self.reserve - self.used()
+        return total if self.allowance is None else min(total, int(self.allowance * k) - self.lane_used())
 
 
 class BudgetSpent(Exception):

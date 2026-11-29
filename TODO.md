@@ -58,10 +58,15 @@ Live site: https://deals.alerolabs.ai · code on .76 at /home/jon/dev/deals · `
       10/11 at the 300 cap, then none for 12 days at 220 until 11/27 (3 blocks after every hour had hit the cap since
       ~11/16 - ring-city searches + buy-box re-checks). Note: Setup's "Test home" lifts a pause when one search loads,
       which on 11/27 put the scanner straight back at full speed and into another block within the hour.
-      If it blocks again at 170: slow the fast lane (UTV deals take ~13 days to sell) or enter the TorGuard proxy.
+      11/28: 170 held 06:37-17:40, then walled again 17:40 / 18:20 / 18:40 (evening, both days ~6:30 pm - shared home
+      IP?). Each resume straight to full speed was re-walled fast (11/27 22:33 -> 8 h, the 11/28 sold pull got 0), so
+      after any pause every lane now runs at half budget for 6 h (`RECOVERY_SHARE` / `RECOVERY_SECS`).
+      NEXT (needs Jon): TorGuard HTTP proxy in Setup -> Facebook proxy, route 'auto' -> scanning moves to the proxy
+      while the home IP is paused. After that, if the home IP keeps getting walled: an evening (5-11 pm) budget cut.
 
 ## Done
 
+- 11/28 Half Facebook budget for 6 h after any pause (re-walls right after resuming).
 - 11/27 Facebook blocked 3x (12:11, 13:11, 18:30) -> hourly budget 220 -> 170. Jet skis / 3-wheelers were NOT the load
   (16 / 10 of ~5,400 daytime page reads in a week, both on daily scans); cars and pickups were: Facebook mixes them into
   the searches and ~23% of rejected page reads went to them. `scan.car_title` now records a clear car / truck title

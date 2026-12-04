@@ -559,6 +559,22 @@ def test_parse_coerces_odd_llm_output():
     assert asyncio.run(P.parse(H("null"), row)) is None and asyncio.run(P.parse(H('"str"'), row)) is None
 
 
+def test_parse_think_level_follows_the_model():
+    from app import parse as P
+    assert P.think_for("qwen4:35b-a3b-64k") == "low"                       # Qwen4 reads ads better with a little thinking
+    assert P.think_for("qwen3.8:27b-64k") is False and P.think_for("gemma4:26b-64k") is False
+    assert P.think_for("qwen4:35b-a3b-64k", "off") is False and P.think_for("qwen3.8:27b-64k", "high") == "high"
+    assert P.think_for("qwen4:35b-a3b-64k", "nonsense") == "low" and P.think_for("qwen3.8:27b-64k", "") is False
+    class R:
+        def raise_for_status(self): pass
+        def json(self): return {"response": json.dumps({"category": "utv4", "relevant": True})}
+    class H:
+        async def post(self, *a, **k): self.sent = k["json"]; return R()
+    h = H()
+    asyncio.run(P.parse(h, {"source": "facebook", "title": "t", "price": 1, "location": None, "seller_type": None, "description": ""}))
+    assert h.sent["think"] == P.THINK and h.sent["format"] == "json", h.sent
+
+
 def test_search_hit_resets_misses_and_user_gone_sticks():
     con = reset([{"detail_fetched": 1, "detail_misses": 2, "status": "gone"},
                  {"id": "facebook:1", "ext_id": "1", "status": "gone", "user_gone": 1}])

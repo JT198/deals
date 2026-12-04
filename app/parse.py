@@ -1,7 +1,8 @@
 """Turn a messy listing into structured fields with the local model on .76.
 
-Uses the pinned qwen model with think:false and no num_ctx override (a
-different num_ctx would force Ollama to reload the model for every app).
+Uses the pinned model with no num_ctx override (a different num_ctx would
+force Ollama to reload the model for every app). How much the model thinks
+before it answers is set by think_for(): a little on Qwen4, none before it.
 """
 import json
 import os
@@ -13,6 +14,25 @@ from .categories import CATEGORIES, FAMILY_CATEGORY, is_lawn_tractor, resolve
 
 OLLAMA_URL = os.environ.get("OLLAMA_URL", "http://10.10.10.76:11434")
 OLLAMA_MODEL = os.environ.get("OLLAMA_MODEL", "qwen3.8:27b-64k")
+
+
+def think_for(model: str, override: str | None = None):
+    """The `think` value sent with a parse.
+
+    Qwen4 with thinking off leaves fields blank when the ad only implies them and misreads some trailers (one
+    axle on a "3500# axles, 7K" ad, a 7-wide filed as an 8.5-wide car hauler). With "low" it gets those right
+    and still takes 2.8 s per ad against 1.2 s (qwen3.8 took 4.5 s) - A/B on 64 ads, 2026-12-04. The models
+    before Qwen4 were tuned with thinking off, and may not accept a level, so they keep False.
+    OLLAMA_THINK=off|low|medium|high in .env overrides the choice."""
+    v = (override or "").strip().lower()
+    if v in ("off", "false", "0", "no"):
+        return False
+    if v in ("low", "medium", "high"):
+        return v
+    return "low" if model.startswith("qwen4") else False
+
+
+THINK = think_for(OLLAMA_MODEL, os.environ.get("OLLAMA_THINK"))
 
 FAMILY_MENU = "\n".join(f'  {cat} ({c["label"]}): {json.dumps(c["families"])}' for cat, c in CATEGORIES.items())
 
@@ -96,7 +116,7 @@ async def parse(http: httpx.AsyncClient, listing: dict) -> dict | None:
     )
     r = await http.post(f"{OLLAMA_URL}/api/generate", json={
         "model": OLLAMA_MODEL, "prompt": prompt, "format": "json", "stream": False,
-        "think": False, "keep_alive": "30m", "options": {"temperature": 0},
+        "think": THINK, "keep_alive": "30m", "options": {"temperature": 0},
     }, timeout=httpx.Timeout(90, connect=10))
     r.raise_for_status()
     try:

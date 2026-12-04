@@ -51,6 +51,9 @@ Live site: https://deals.alerolabs.ai · code on .76 at /home/jon/dev/deals · `
 
 ## Known small issues (from the 10/9 review, not fixed)
 
+- [ ] `parse.py` and the ad writer in `web.py` send `keep_alive: "30m"`. On .76 the model is pinned (Forever), and
+      every call from here turns that into a 30-minute timer. The keepwarm cron there reloads it if it ever lapses
+      (26 s on Qwen4), so it only matters if this box goes quiet. Sending -1, or nothing, would leave the pin alone.
 - [ ] `usage_adjusted` is inferred from the note text (minor double count on tiny adjustments).
 - [ ] `rescore_all` runs one long write transaction (~5 s on 16k listings); fine today, watch it.
 - [ ] Craigslist `detail` never returns None, so `record_miss` for Craigslist is dead code.
@@ -66,6 +69,15 @@ Live site: https://deals.alerolabs.ai · code on .76 at /home/jon/dev/deals · `
 
 ## Done
 
+- 12/4 The stack moved to Qwen4 (`qwen4:35b-a3b-64k`, a trial; `switch-model.sh` on .76 now sets this box's
+  `OLLAMA_MODEL` and restarts the dashboard). Read-only A/B on 64 distinct ads, 8 categories, against the parses
+  qwen3.8 had stored: thinking off (what the parser sent) = 1.2 s per ad (qwen3.8: 4.5 s) but blanks where the ad
+  only implies the answer (seats, cc, turbo) and trailer mistakes (1 axle on "3500# Axles, 7K"; a 7-wide filed as
+  "car hauler (8.5 wide)"; year + make dropped on "2026 CFMOTO CFORCE 600"). Thinking "low" = 2.8 s per ad and
+  those come out right; Qwen4 was also better than qwen3.8 on vintage sleds and 2-stroke Sea-Doos. So
+  `parse.think_for()` now sends "low" on Qwen4 and False on older models (`OLLAMA_THINK` in .env overrides).
+  Listings first seen during the thinking-off window (from 11:07) were re-parsed with `reparse --since`.
+  `reparse` now also re-applies hand corrections, as the scan does.
 - 11/28 Half Facebook budget for 6 h after any pause (re-walls right after resuming).
 - 11/27 Facebook blocked 3x (12:11, 13:11, 18:30) -> hourly budget 220 -> 170. Jet skis / 3-wheelers were NOT the load
   (16 / 10 of ~5,400 daytime page reads in a week, both on daily scans); cars and pickups were: Facebook mixes them into

@@ -721,7 +721,7 @@ async def appraise_draft(body: dict = Body(...)):
     async with _DRAFT_LOCK, httpx.AsyncClient() as http:
         r = await http.post(f"{OLLAMA_URL}/api/generate", json={
             "model": OLLAMA_MODEL, "prompt": prompt, "stream": False, "think": False,
-            "keep_alive": "30m", "options": {"temperature": 0.2}}, timeout=110)
+            "keep_alive": -1, "options": {"temperature": 0.2}}, timeout=110)
     r.raise_for_status()
     text = r.json().get("response", "").strip()
     if not facts.get("year"):   # belt and braces: never let the model invent a model year

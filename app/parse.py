@@ -116,7 +116,7 @@ async def parse(http: httpx.AsyncClient, listing: dict) -> dict | None:
     )
     r = await http.post(f"{OLLAMA_URL}/api/generate", json={
         "model": OLLAMA_MODEL, "prompt": prompt, "format": "json", "stream": False,
-        "think": THINK, "keep_alive": "30m", "options": {"temperature": 0},
+        "think": THINK, "keep_alive": -1, "options": {"temperature": 0},   # -1 = leave .76's pin (Forever) alone
     }, timeout=httpx.Timeout(90, connect=10))
     r.raise_for_status()
     try:

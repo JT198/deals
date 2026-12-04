@@ -51,9 +51,6 @@ Live site: https://deals.alerolabs.ai · code on .76 at /home/jon/dev/deals · `
 
 ## Known small issues (from the 10/9 review, not fixed)
 
-- [ ] `parse.py` and the ad writer in `web.py` send `keep_alive: "30m"`. On .76 the model is pinned (Forever), and
-      every call from here turns that into a 30-minute timer. The keepwarm cron there reloads it if it ever lapses
-      (26 s on Qwen4), so it only matters if this box goes quiet. Sending -1, or nothing, would leave the pin alone.
 - [ ] `usage_adjusted` is inferred from the note text (minor double count on tiny adjustments).
 - [ ] `rescore_all` runs one long write transaction (~5 s on 16k listings); fine today, watch it.
 - [ ] Craigslist `detail` never returns None, so `record_miss` for Craigslist is dead code.
@@ -69,6 +66,8 @@ Live site: https://deals.alerolabs.ai · code on .76 at /home/jon/dev/deals · `
 
 ## Done
 
+- 12/4 `parse.py` and the ad writer in `web.py` sent `keep_alive: "30m"`, which turned .76's pin on the model
+  (Forever) into a 30-minute timer after every call from here. Both now send -1, the same as every other app.
 - 12/4 The stack moved to Qwen4 (`qwen4:35b-a3b-64k`, a trial; `switch-model.sh` on .76 now sets this box's
   `OLLAMA_MODEL` and restarts the dashboard). Read-only A/B on 64 distinct ads, 8 categories, against the parses
   qwen3.8 had stored: thinking off (what the parser sent) = 1.2 s per ad (qwen3.8: 4.5 s) but blanks where the ad
